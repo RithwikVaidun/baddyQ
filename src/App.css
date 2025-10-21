@@ -1,0 +1,835 @@
+.app {
+  min-height: 100vh;
+  background: #ebe6e0;
+  padding-bottom: 48px;
+  box-sizing: border-box;
+}
+
+.app__content {
+  padding: 0 16px;
+}
+
+.app__header {
+  text-align: center;
+  margin: 24px 0;
+}
+
+.app__subtitle {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+  color: #444;
+}
+
+.app__signin-prompt {
+  text-align: center;
+  margin: 48px auto;
+  max-width: 600px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 48px 32px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.app__signin-prompt p {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #2b2b2b;
+  font-weight: 500;
+}
+
+.courts {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.court-card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.court-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.court-card__header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #2b2b2b;
+}
+
+.court-card__user-position {
+  background: #1f7a8c;
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.court-card__i-lost-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  background: #c62828;
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 80px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.court-card__i-lost-center:hover {
+  background: #a01e1e;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.court-card__i-lost-center:active {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+.court-card__admin-remove {
+  position: absolute;
+  top: 8px;
+  background: rgba(198, 40, 40, 0.9);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 24px;
+  font-weight: bold;
+  line-height: 1;
+  transition: all 0.2s ease;
+  z-index: 10;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  padding: 0;
+}
+
+.court-card__admin-remove:hover {
+  background: rgba(160, 30, 30, 1);
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.court-card__admin-remove:active {
+  transform: scale(0.95);
+}
+
+.court-card__admin-remove--left {
+  left: 8px;
+}
+
+.court-card__admin-remove--right {
+  right: 8px;
+}
+
+@media (max-width: 480px) {
+  .court-card__i-lost-center {
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    min-width: 85px;
+  }
+
+  .court-card__admin-remove {
+    width: 40px;
+    height: 40px;
+    font-size: 26px;
+  }
+}
+
+.court-card__surface {
+  position: relative;
+  background: #0d8a40;
+  border-radius: 12px;
+  min-height: 160px;
+  aspect-ratio: 28 / 13;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 600;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.court-card__surface-image {
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  display: block;
+  object-fit: cover;
+}
+
+.court-card__surface--empty {
+  justify-content: center;
+}
+
+.court-card__surface-message {
+  position: absolute;
+  z-index: 1;
+  font-weight: 600;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.court-card__teams {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 68px;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.court-card__team {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(31, 122, 140, 0.76);
+  text-align: center;
+  box-shadow: 0 6px 12px rgba(12, 32, 22, 0.25);
+  min-width: 120px;
+  pointer-events: auto;
+  position: relative;
+}
+
+.court-card__team-name {
+  display: block;
+  word-break: break-word;
+}
+
+.court-card__team-edit-icon {
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  color: #1f7a8c;
+  transition: all 0.2s ease;
+  padding: 0;
+  margin-top: 4px;
+}
+
+.court-card__team-edit-icon:hover {
+  background: #ffffff;
+  transform: scale(1.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Split team layout for doubles */
+.court-card__team-split {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  pointer-events: auto;
+  min-width: 120px;
+  gap: 30px;
+}
+
+.court-card__team-split--left {
+  align-items: flex-start;
+  padding-left: 32px;
+}
+
+.court-card__team-split--right {
+  align-items: flex-end;
+  padding-right: 12px;
+}
+
+.court-card__team-member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(31, 122, 140, 0.76);
+  box-shadow: 0 4px 10px rgba(12, 32, 22, 0.25);
+  transition: all 0.2s ease;
+}
+
+.court-card__team-member:hover {
+  background: rgba(31, 122, 140, 0.85);
+}
+
+.court-card__team-member--top {
+  /* align-self: flex-start; */
+  align-self: center;
+}
+
+.court-card__team-member--bottom {
+  /* align-self: flex-end; */
+  align-self: center;
+}
+
+@media (max-width: 480px) {
+  .court-card__teams {
+    padding: 0 16px;
+  }
+
+  .court-card__team {
+    min-width: 0;
+    width: 46%;
+  }
+
+  .court-card__team-split {
+    min-width: 0;
+    width: 46%;
+  }
+
+  .court-card__team-split--left {
+    padding-left: 8px;
+  }
+
+  .court-card__team-split--right {
+    padding-right: 8px;
+  }
+
+  .court-card__team-member {
+    padding: 6px 10px;
+    font-size: 0.9rem;
+  }
+
+  .court-card__team-edit-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+}
+
+.court-card__empty {
+  font-weight: 500;
+  color: #5b5b5b;
+}
+
+/* Match display and timer */
+.court-card__match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f7f3ee;
+  border-radius: 12px;
+  padding: 12px 16px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.court-card__match-teams {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.court-card__match-team {
+  font-weight: 600;
+  color: #2b2b2b;
+  font-size: 0.95rem;
+}
+
+.court-card__match-vs {
+  font-weight: 700;
+  color: #1f7a8c;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+.court-card__match-timer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.court-card__match-time {
+  font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #1f7a8c;
+  min-width: 50px;
+  text-align: right;
+}
+
+.court-card__match-toggle {
+  background: #1f7a8c;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+}
+
+.court-card__match-toggle:hover {
+  opacity: 0.9;
+}
+
+.court-card__confirmation {
+  background: #fff3e0;
+  border: 2px solid #ff9800;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.court-card__confirmation-message {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #2b2b2b;
+  text-align: center;
+}
+
+.court-card__confirmation-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.court-card__confirmation-button {
+  flex: 1;
+  max-width: 140px;
+  border: none;
+  border-radius: 999px;
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  font-family: inherit;
+}
+
+.court-card__confirmation-button--confirm {
+  background: #2e7d32;
+  color: #ffffff;
+}
+
+.court-card__confirmation-button--confirm:hover {
+  background: #1b5e20;
+  transform: scale(1.02);
+}
+
+.court-card__confirmation-button--confirm:active {
+  transform: scale(0.98);
+}
+
+.court-card__confirmation-button--cancel {
+  background: #757575;
+  color: #ffffff;
+}
+
+.court-card__confirmation-button--cancel:hover {
+  background: #616161;
+  transform: scale(1.02);
+}
+
+.court-card__confirmation-button--cancel:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 480px) {
+  .court-card__confirmation-button {
+    padding: 14px 20px;
+    font-size: 1.05rem;
+  }
+
+  .court-card__confirmation-message {
+    font-size: 1.1rem;
+  }
+}
+
+.court-card__queue h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  color: #3a3a3a;
+}
+
+.court-card__queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.court-card__queue-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f7f3ee;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-weight: 500;
+  color: #2f2f2f;
+  transition: transform 0.15s ease, box-shadow 0.15s ease,
+    background-color 0.15s ease;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.court-card__queue-item--dragging {
+  background: #fff7e6;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15);
+  transform: scale(1.02);
+}
+
+.court-card__queue-item--editing {
+  background: #fff9f4;
+}
+
+.court-card__queue-item--current-user {
+  background: #e3f5f8;
+  box-shadow: 0 0 0 2px rgba(31, 122, 140, 0.25);
+}
+
+.court-card__queue-item--playing {
+  background: #e8f4ff;
+  border-left: 4px solid rgba(31, 122, 140, 0.2);
+}
+
+.court-card__queue-drag-region {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.court-card__queue-drag-region[data-drag-enabled="true"] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.court-card__queue-drag-handle {
+  background: #1f7a8c;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  font-size: 1rem;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  padding: 0;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.court-card__queue-drag-handle:hover {
+  background: #145a68;
+}
+
+.court-card__queue-drag-handle:active {
+  transform: scale(0.95);
+  cursor: grabbing;
+}
+
+.court-card__queue-drag-handle--disabled,
+.court-card__queue-drag-handle--disabled:hover {
+  background: #b0bec5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.court-card__queue-number {
+  background: #1f7a8c;
+  color: #ffffff;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.court-card__queue-number--playing {
+  background: #ff8f00;
+}
+
+.court-card__queue-label {
+  flex: 1;
+  word-break: break-word;
+}
+
+.court-card__queue-tag {
+  background: #1f7a8c;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.court-card__queue-editable-container {
+  flex: 1;
+}
+
+.court-card__queue-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.court-card__queue-section-title {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #5b5b5b;
+  padding: 4px 2px;
+}
+
+.court-card__queue-section-divider {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  margin: 6px 0 2px;
+  height: 0;
+}
+
+.court-card__queue-placeholder {
+  background: #f0f5f7;
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: #5a6e73;
+  font-size: 0.85rem;
+}
+
+.court-card__queue-placeholder--droppable {
+  border: 2px dashed rgba(31, 122, 140, 0.35);
+  background: rgba(31, 122, 140, 0.08);
+  color: #1f4f5c;
+  text-align: center;
+  font-weight: 600;
+}
+
+.court-card__queue-button {
+  border: none;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.court-card__queue-button:hover {
+  opacity: 0.75;
+}
+
+.court-card__queue-button--edit {
+  color: #1f7a8c;
+}
+
+.court-card__queue-button--remove {
+  color: #c62828;
+}
+
+.court-card__admin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.court-card__admin-label {
+  font-size: 0.85rem;
+  color: #5b5b5b;
+}
+
+.court-card__admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.court-card__admin-input {
+  flex: 1 1 140px;
+  border: 1px solid #d7ccc8;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  background: #ffffff;
+}
+
+.court-card__admin-input:focus {
+  outline: none;
+  border-color: #1f7a8c;
+  box-shadow: 0 0 0 2px rgba(31, 122, 140, 0.15);
+}
+
+.court-card__admin-submit {
+  background: #1f7a8c;
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: opacity 0.2s ease;
+}
+
+.court-card__admin-submit:hover {
+  opacity: 0.9;
+}
+
+.court-card__admin-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* Inline editing styles */
+.editable-entrant {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.editable-entrant__inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.editable-entrant__input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 2px solid #1f7a8c;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.editable-entrant__input:focus {
+  outline: none;
+  border-color: #145a68;
+  box-shadow: 0 0 0 3px rgba(31, 122, 140, 0.2);
+}
+
+.editable-entrant__actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.editable-entrant__button {
+  flex: 1 1 auto;
+  min-width: 60px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  font-family: inherit;
+}
+
+.editable-entrant__button:hover {
+  opacity: 0.9;
+}
+
+.editable-entrant__button--save {
+  background: #1f7a8c;
+  color: #ffffff;
+}
+
+.editable-entrant__button--cancel {
+  background: #b0bec5;
+  color: #2b2b2b;
+}
+
+.editable-entrant__button--remove {
+  background: #c62828;
+  color: #ffffff;
+}
+
+@media (min-width: 768px) {
+  .app {
+    padding: 32px 48px 64px;
+  }
+
+  .courts {
+    max-width: 780px;
+  }
+}
