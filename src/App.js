@@ -25,7 +25,7 @@ const DEV_MODE = false; // Set to false to disable mock data
 
 const DEV_MOCK_DATA = {
   court1: {
-    playing: [
+    queue: [
       { id: "dev-1", label: "Alice / Bob", ownerUid: null, ownerEmail: null },
       {
         id: "dev-2",
@@ -33,8 +33,6 @@ const DEV_MOCK_DATA = {
         ownerUid: null,
         ownerEmail: null,
       },
-    ],
-    waiting: [
       { id: "dev-3", label: "Eve / Frank", ownerUid: null, ownerEmail: null },
       { id: "dev-4", label: "Grace / Henry", ownerUid: null, ownerEmail: null },
       { id: "dev-5", label: "Ivy", ownerUid: null, ownerEmail: null },
@@ -48,8 +46,7 @@ const createCourtState = (courtId) => {
     return DEV_MOCK_DATA[courtId];
   }
   return {
-    playing: [],
-    waiting: [],
+    queue: [],
     matchStartTime: null,
   };
 };
@@ -187,10 +184,9 @@ const App = () => {
       return;
     }
 
-    // Check if player is in playing or waiting
-    const targetEntrant =
-      court.playing?.find((entrant) => entrant.id === entrantId) ||
-      court.waiting?.find((entrant) => entrant.id === entrantId);
+    const targetEntrant = court.queue?.find(
+      (entrant) => entrant.id === entrantId,
+    );
 
     if (!targetEntrant) {
       return;
@@ -223,10 +219,9 @@ const App = () => {
       return;
     }
 
-    // Check if player is in playing or waiting
-    const targetEntrant =
-      court.playing?.find((entrant) => entrant.id === entrantId) ||
-      court.waiting?.find((entrant) => entrant.id === entrantId);
+    const targetEntrant = court.queue?.find(
+      (entrant) => entrant.id === entrantId,
+    );
 
     if (!targetEntrant) {
       return;
@@ -250,7 +245,7 @@ const App = () => {
     }
   };
 
-  const handleReorderEntrants = async (courtId, nextPlaying, nextWaiting) => {
+  const handleReorderEntrants = async (courtId, nextQueue) => {
     if (!isAdmin) {
       return;
     }
@@ -260,17 +255,13 @@ const App = () => {
       return;
     }
 
-    const previousPlaying = (previousCourt.playing || []).map((entrant) => ({
-      ...entrant,
-    }));
-    const previousWaiting = (previousCourt.waiting || []).map((entrant) => ({
+    const previousQueue = (previousCourt.queue || []).map((entrant) => ({
       ...entrant,
     }));
 
-    const clonedPlaying = nextPlaying.map((entrant) => ({ ...entrant }));
-    const clonedWaiting = nextWaiting.map((entrant) => ({ ...entrant }));
+    const clonedQueue = nextQueue.map((entrant) => ({ ...entrant }));
 
-    const applyLocalState = (playing, waiting) =>
+    const applyLocalState = (queue) =>
       setCourts((prevCourts) => {
         const current = prevCourts[courtId];
         if (!current) {
@@ -281,23 +272,22 @@ const App = () => {
           ...prevCourts,
           [courtId]: {
             ...current,
-            playing,
-            waiting,
+            queue,
           },
         };
       });
 
-    applyLocalState(clonedPlaying, clonedWaiting);
+    applyLocalState(clonedQueue);
 
     if (DEV_MODE) {
       return;
     }
 
     try {
-      await reorderCourtEntrants(courtId, clonedPlaying, clonedWaiting);
+      await reorderCourtEntrants(courtId, clonedQueue);
     } catch (err) {
       console.error("Error reordering queue:", err);
-      applyLocalState(previousPlaying, previousWaiting);
+      applyLocalState(previousQueue);
     }
   };
 
@@ -325,25 +315,18 @@ const App = () => {
                 <Court
                   key={id}
                   title={title}
-                  players={courts[id]?.playing || []}
-                  waiting={courts[id]?.waiting || []}
+                  queue={courts[id]?.queue || []}
                   matchStartTime={courts[id]?.matchStartTime || null}
                   onAdvance={() => handleAdvanceCourt(id)}
                   onAddPlayer={(name) => handleAddPlayer(id, name)}
-                  onRemovePlaying={(entrantId) =>
+                  onRemovePlayer={(entrantId) =>
                     handleRemovePlayer(id, entrantId)
                   }
-                  onEditPlaying={(entrantId, nextName) =>
+                  onEditPlayer={(entrantId, nextName) =>
                     handleUpdatePlayer(id, entrantId, nextName)
                   }
-                  onRemoveWaiting={(entrantId) =>
-                    handleRemovePlayer(id, entrantId)
-                  }
-                  onEditWaiting={(entrantId, nextName) =>
-                    handleUpdatePlayer(id, entrantId, nextName)
-                  }
-                  onReorderEntries={(nextPlaying, nextWaiting) =>
-                    handleReorderEntrants(id, nextPlaying, nextWaiting)
+                  onReorderEntries={(nextQueue) =>
+                    handleReorderEntrants(id, nextQueue)
                   }
                   isAdmin={isAdmin}
                   currentUser={user}

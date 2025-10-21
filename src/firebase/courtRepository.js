@@ -24,8 +24,7 @@ const initializeCourtIfNeeded = async (courtId) => {
 
   if (!courtSnapshot.exists()) {
     await setDoc(courtRef, {
-      playing: [],
-      waiting: [],
+      queue: [],
       matchStartTime: null,
       lastUpdated: serverTimestamp(),
     });
@@ -70,15 +69,13 @@ const subscribeToCourts = (courtIds, onUpdate, onError) => {
       (snapshot) => {
         if (snapshot.exists()) {
           courtsData[courtId] = {
-            playing: snapshot.data().playing || [],
-            waiting: snapshot.data().waiting || [],
+            queue: snapshot.data().queue || [],
             matchStartTime: snapshot.data().matchStartTime || null,
           };
         } else {
           // Initialize court if it doesn't exist
           courtsData[courtId] = {
-            playing: [],
-            waiting: [],
+            queue: [],
             matchStartTime: null,
           };
           initializeCourtIfNeeded(courtId);
@@ -119,14 +116,12 @@ const addPlayerToCourt = async (courtId, entrant, isAdmin = false) => {
     }
 
     const courtData = courtDoc.data();
-    const playing = courtData.playing || [];
-    const waiting = courtData.waiting || [];
+    const queue = courtData.queue || [];
 
     // Check if user already has an entry in this court (only for non-admins)
     if (!isAdmin && entrant.ownerUid) {
       const userAlreadyInCourt =
-        playing.some((p) => p.ownerUid === entrant.ownerUid) ||
-        waiting.some((w) => w.ownerUid === entrant.ownerUid);
+        queue.some((entry) => entry.ownerUid === entrant.ownerUid);
 
       if (userAlreadyInCourt) {
         throw new Error("You already have an entry in this court");
@@ -134,28 +129,32 @@ const addPlayerToCourt = async (courtId, entrant, isAdmin = false) => {
     }
 
     // Check for duplicate names
-    const isDuplicateName =
-      playing.some((p) => p.label === entrant.label) ||
-      waiting.some((w) => w.label === entrant.label);
+    const isDuplicateName = queue.some((entry) => entry.label === entrant.label);
 
     if (isDuplicateName) {
       throw new Error("Player with this name already in queue");
     }
 
-    // Add to playing if less than 2, otherwise add to waiting
-    if (playing.length < 2) {
-      playing.push(entrant);
-    } else {
-      waiting.push(entrant);
-    }
+    const updatedQueue = [...queue, entrant];
+
+    const previousTopPair = queue.slice(0, 2).map((entry) => entry.id);
+    const nextTopPair = updatedQueue.slice(0, 2).map((entry) => entry.id);
 
     // Set match start time if we now have exactly 2 players, otherwise preserve existing (or null)
+    const existingMatchStartTime = courtData.matchStartTime || null;
+    const hasSufficientPlayers = nextTopPair.length === 2;
+    const topPairChanged =
+      previousTopPair.length !== nextTopPair.length ||
+      nextTopPair.some((id, index) => id !== previousTopPair[index]);
     const matchStartTime =
-      playing.length === 2 ? Date.now() : courtData.matchStartTime || null;
+      hasSufficientPlayers && (existingMatchStartTime === null || topPairChanged)
+        ? Date.now()
+        : hasSufficientPlayers
+        ? existingMatchStartTime
+        : null;
 
     transaction.update(courtRef, {
-      playing,
-      waiting,
+      queue: updatedQueue,
       matchStartTime,
       lastUpdated: serverTimestamp(),
     });
@@ -163,7 +162,7 @@ const addPlayerToCourt = async (courtId, entrant, isAdmin = false) => {
 };
 
 /**
- * Remove a player from either playing or waiting queue
+ * Remove a player from the queue
  */
 const removePlayerFromCourt = async (courtId, entrantId) => {
   if (!firestore) {
@@ -180,44 +179,31 @@ const removePlayerFromCourt = async (courtId, entrantId) => {
     }
 
     const courtData = courtDoc.data();
-    let playing = courtData.playing || [];
-    let waiting = courtData.waiting || [];
+    const queue = courtData.queue || [];
 
-    // Try to remove from playing first
-    const updatedPlaying = playing.filter((p) => p.id !== entrantId);
-    const removedFromPlaying = updatedPlaying.length < playing.length;
+    const previousTopPair = queue.slice(0, 2).map((entry) => entry.id);
 
-    // Try to remove from waiting
-    const updatedWaiting = waiting.filter((w) => w.id !== entrantId);
-    const removedFromWaiting = updatedWaiting.length < waiting.length;
-
-    if (!removedFromPlaying && !removedFromWaiting) {
-      // Player not found, do nothing
+    const updatedQueue = queue.filter((entry) => entry.id !== entrantId);
+    if (updatedQueue.length === queue.length) {
+      // Player not found, no-op
       return;
     }
 
-    // If removed from playing and there's someone waiting, add them to playing
-    let newPlayerAdded = false;
-    if (removedFromPlaying && updatedWaiting.length > 0) {
-      const nextPlayer = updatedWaiting[0];
-      updatedPlaying.push(nextPlayer);
-      updatedWaiting.shift(); // Remove the first player from waiting
-      newPlayerAdded = true;
-    }
+    const nextTopPair = updatedQueue.slice(0, 2).map((entry) => entry.id);
+    const hasSufficientPlayers = nextTopPair.length === 2;
+    const topPairChanged =
+      previousTopPair.length !== nextTopPair.length ||
+      nextTopPair.some((id, index) => id !== previousTopPair[index]);
 
-    // Set match start time - reset when a new match starts
-    let matchStartTime;
-    if (updatedPlaying.length === 2) {
-      // If a new player just joined from the queue, start a new match timer
-      // Otherwise, clear the timer (match ended)
-      matchStartTime = newPlayerAdded ? Date.now() : null;
-    } else {
-      matchStartTime = null;
-    }
+    const matchStartTime =
+      hasSufficientPlayers && topPairChanged
+        ? Date.now()
+        : hasSufficientPlayers
+        ? courtData.matchStartTime || null
+        : null;
 
     transaction.update(courtRef, {
-      playing: updatedPlaying,
-      waiting: updatedWaiting,
+      queue: updatedQueue,
       matchStartTime,
       lastUpdated: serverTimestamp(),
     });
@@ -225,7 +211,7 @@ const removePlayerFromCourt = async (courtId, entrantId) => {
 };
 
 /**
- * Update a player's name in either playing or waiting queue
+ * Update a player's name in the queue
  */
 const updatePlayerInCourt = async (courtId, entrantId, newLabel) => {
   if (!firestore) {
@@ -242,39 +228,30 @@ const updatePlayerInCourt = async (courtId, entrantId, newLabel) => {
     }
 
     const courtData = courtDoc.data();
-    const playing = courtData.playing || [];
-    const waiting = courtData.waiting || [];
+    const queue = courtData.queue || [];
 
-    // Check if player is in playing
-    const playingIndex = playing.findIndex((p) => p.id === entrantId);
-    const waitingIndex = waiting.findIndex((w) => w.id === entrantId);
-
-    if (playingIndex === -1 && waitingIndex === -1) {
+    const entryIndex = queue.findIndex((entry) => entry.id === entrantId);
+    if (entryIndex === -1) {
       throw new Error("Player not found");
     }
 
     // Check for duplicates (excluding the current entry)
-    const isDuplicateInPlaying = playing.some(
-      (p, index) => p.label === newLabel && index !== playingIndex,
-    );
-    const isDuplicateInWaiting = waiting.some(
-      (w, index) => w.label === newLabel && index !== waitingIndex,
+    const hasDuplicateLabel = queue.some(
+      (entry, index) => index !== entryIndex && entry.label === newLabel,
     );
 
-    if (isDuplicateInPlaying || isDuplicateInWaiting) {
+    if (hasDuplicateLabel) {
       throw new Error("Another player with this name already exists");
     }
 
-    // Update the entry in the appropriate array
-    if (playingIndex !== -1) {
-      playing[playingIndex] = { ...playing[playingIndex], label: newLabel };
-    } else {
-      waiting[waitingIndex] = { ...waiting[waitingIndex], label: newLabel };
-    }
+    const updatedQueue = [...queue];
+    updatedQueue[entryIndex] = {
+      ...updatedQueue[entryIndex],
+      label: newLabel,
+    };
 
     transaction.update(courtRef, {
-      playing,
-      waiting,
+      queue: updatedQueue,
       matchStartTime: courtData.matchStartTime || null, // Preserve existing matchStartTime (or null if undefined)
       lastUpdated: serverTimestamp(),
     });
@@ -282,7 +259,7 @@ const updatePlayerInCourt = async (courtId, entrantId, newLabel) => {
 };
 
 /**
- * Advance the court (move waiting players to playing)
+ * Advance the court by removing the current match from the front of the queue
  */
 const advanceCourt = async (courtId) => {
   if (!firestore) {
@@ -299,28 +276,23 @@ const advanceCourt = async (courtId) => {
     }
 
     const courtData = courtDoc.data();
-    const waiting = courtData.waiting || [];
+    const queue = courtData.queue || [];
 
-    if (waiting.length === 0) {
-      // Nothing to advance
+    if (queue.length === 0) {
       transaction.update(courtRef, {
-        playing: [],
+        queue,
         matchStartTime: null,
         lastUpdated: serverTimestamp(),
       });
       return;
     }
 
-    // Take first 2 from waiting
-    const nextPlaying = waiting.slice(0, 2);
-    const remainingWaiting = waiting.slice(2);
-
-    // Set match start time if we have 2 players, otherwise clear it
-    const matchStartTime = nextPlaying.length === 2 ? Date.now() : null;
+    const updatedQueue = queue.slice(2);
+    const hasSufficientPlayers = updatedQueue.length >= 2;
+    const matchStartTime = hasSufficientPlayers ? Date.now() : null;
 
     transaction.update(courtRef, {
-      playing: nextPlaying,
-      waiting: remainingWaiting,
+      queue: updatedQueue,
       matchStartTime,
       lastUpdated: serverTimestamp(),
     });
@@ -328,9 +300,9 @@ const advanceCourt = async (courtId) => {
 };
 
 /**
- * Reorder playing and waiting entrants
+ * Reorder court entrants within a single queue
  */
-const reorderCourtEntrants = async (courtId, nextPlaying, nextWaiting) => {
+const reorderCourtEntrants = async (courtId, nextQueue) => {
   if (!firestore) {
     throw new Error("Firestore is not initialized");
   }
@@ -345,45 +317,34 @@ const reorderCourtEntrants = async (courtId, nextPlaying, nextWaiting) => {
     }
 
     const courtData = courtDoc.data();
-    const previousPlaying = courtData.playing || [];
+    const previousQueue = courtData.queue || [];
 
     const seenIds = new Set();
-    const sanitisedPlaying = [];
-    (nextPlaying || []).forEach((entrant) => {
-      if (!entrant || seenIds.has(entrant.id) || sanitisedPlaying.length >= 2) {
+    const sanitisedQueue = [];
+    (nextQueue || []).forEach((entrant) => {
+      if (!entrant || !entrant.id || seenIds.has(entrant.id)) {
         return;
       }
-      sanitisedPlaying.push(entrant);
+      sanitisedQueue.push(entrant);
       seenIds.add(entrant.id);
     });
 
-    const sanitisedWaiting = [];
-    (nextWaiting || []).forEach((entrant) => {
-      if (!entrant || seenIds.has(entrant.id)) {
-        return;
-      }
-      sanitisedWaiting.push(entrant);
-      seenIds.add(entrant.id);
-    });
+    const previousTopPair = previousQueue.slice(0, 2).map((entry) => entry.id);
+    const nextTopPair = sanitisedQueue.slice(0, 2).map((entry) => entry.id);
 
-    const previousIdSet = new Set(previousPlaying.map((entrant) => entrant.id));
-    const nextIdSet = new Set(sanitisedPlaying.map((entrant) => entrant.id));
-    const sameParticipants =
-      previousIdSet.size === nextIdSet.size &&
-      [...nextIdSet].every((id) => previousIdSet.has(id));
+    const hasSufficientPlayers = nextTopPair.length === 2;
+    const topPairChanged =
+      previousTopPair.length !== nextTopPair.length ||
+      nextTopPair.some((id, index) => id !== previousTopPair[index]);
 
-    let matchStartTime = null;
-    if (sanitisedPlaying.length === 2) {
-      if (sameParticipants && courtData.matchStartTime) {
-        matchStartTime = courtData.matchStartTime;
-      } else {
-        matchStartTime = Date.now();
-      }
-    }
+    const matchStartTime = hasSufficientPlayers
+      ? topPairChanged
+        ? Date.now()
+        : courtData.matchStartTime || null
+      : null;
 
     transaction.update(courtRef, {
-      playing: sanitisedPlaying,
-      waiting: sanitisedWaiting,
+      queue: sanitisedQueue,
       matchStartTime,
       lastUpdated: serverTimestamp(),
     });

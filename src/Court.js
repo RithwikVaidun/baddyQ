@@ -75,13 +75,7 @@ const EditableEntrant = ({ entrant, onSave, onCancel }) => {
   );
 };
 
-const MatchTeamDisplay = ({
-  entrant,
-  onEdit,
-  onDelete,
-  canManage,
-  onDeleteRequest,
-}) => {
+const MatchTeamDisplay = ({ entrant, onEdit, canManage, onDeleteRequest }) => {
   const [isEditing, setIsEditing] = useState(false);
   const members = entrant.label.split("/").map((m) => m.trim());
   const [player1, setPlayer1] = useState(members[0] || "");
@@ -185,15 +179,12 @@ const MatchTeamDisplay = ({
 
 const Court = ({
   title,
-  players,
-  waiting,
+  queue,
   matchStartTime,
   onAdvance,
   onAddPlayer,
-  onRemoveWaiting,
-  onEditWaiting,
-  onRemovePlaying,
-  onEditPlaying,
+  onRemovePlayer,
+  onEditPlayer,
   onReorderEntries,
   isAdmin,
   currentUser,
@@ -206,6 +197,9 @@ const Court = ({
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const PLAYING_SLOT_COUNT = 2;
+  const queueEntries = queue || [];
+  const playing = queueEntries.slice(0, PLAYING_SLOT_COUNT);
+  const waiting = queueEntries.slice(PLAYING_SLOT_COUNT);
   const baseInputId = `${title.replace(/\s+/g, "-").toLowerCase()}-add-input`;
 
   // Update timer every second based on global matchStartTime from Firestore
@@ -265,12 +259,12 @@ const Court = ({
 
   const handleConfirmLoss = () => {
     // Find the current user's team on the court
-    const currentUserTeam = players.find(
+    const currentUserTeam = playing.find(
       (player) => currentUser && player.ownerUid === currentUser.uid,
     );
 
-    if (currentUserTeam && onRemovePlaying) {
-      onRemovePlaying(currentUserTeam.id);
+    if (currentUserTeam && onRemovePlayer) {
+      onRemovePlayer(currentUserTeam.id);
     }
     setShowConfirmation(false);
   };
@@ -288,17 +282,14 @@ const Court = ({
       return;
     }
 
-    const combined = [...players, ...waiting];
+    const combined = [...queueEntries];
     const [moved] = combined.splice(source.index, 1);
     combined.splice(destination.index, 0, moved);
 
-    const nextPlaying = combined.slice(0, PLAYING_SLOT_COUNT);
-    const nextWaiting = combined.slice(PLAYING_SLOT_COUNT);
-
-    onReorderEntries(nextPlaying, nextWaiting);
+    onReorderEntries(combined);
   };
 
-  const isCurrentUserPlaying = players.some(
+  const isCurrentUserPlaying = playing.some(
     (player) => currentUser && player.ownerUid === currentUser.uid,
   );
 
@@ -312,9 +303,9 @@ const Court = ({
   const canSubmit =
     firstEntrant.trim().length > 0 || secondEntrant.trim().length > 0;
 
-  const canAdvance = players.length > 0 || waiting.length > 0;
+  const canAdvance = queueEntries.length > 0;
 
-  const [leftEntry, rightEntry] = players;
+  const [leftEntry, rightEntry] = playing;
 
   const formatTeamMembers = (label) =>
     label
@@ -365,7 +356,6 @@ const Court = ({
     entrant,
     index,
     section,
-    playingCount,
     {
       dragHandleProps,
       draggableProps,
@@ -404,24 +394,18 @@ const Court = ({
       numberClasses.push("court-card__queue-number--playing");
     }
 
-    const effectivePlayingCount = Math.min(playingCount, PLAYING_SLOT_COUNT);
-    const positionLabel =
-      section === "waiting" ? index - effectivePlayingCount + 1 : index + 1;
-
-    const editHandler = section === "playing" ? onEditPlaying : onEditWaiting;
-    const removeHandler =
-      section === "playing" ? onRemovePlaying : onRemoveWaiting;
+    const positionLabel = index + 1;
 
     const saveEntrant = (newLabel) => {
-      if (editHandler) {
-        editHandler(entrant.id, newLabel);
+      if (onEditPlayer) {
+        onEditPlayer(entrant.id, newLabel);
       }
       setEditingId(null);
     };
 
     const removeEntrant = () => {
-      if (removeHandler) {
-        removeHandler(entrant.id);
+      if (onRemovePlayer) {
+        onRemovePlayer(entrant.id);
       }
       setEditingId(null);
     };
@@ -488,14 +472,14 @@ const Court = ({
             >
               <MdEdit />
             </button>
-            {removeHandler && (
+            {onRemovePlayer && (
               <button
                 type="button"
                 onClick={() =>
                   setDeleteConfirmation({
                     id: entrant.id,
                     label: entrant.label,
-                    handler: removeHandler,
+                    handler: onRemovePlayer,
                   })
                 }
                 className="court-card__queue-icon-button court-card__queue-icon-button--delete"
@@ -527,7 +511,7 @@ const Court = ({
 
       <div
         className={`court-card__surface ${
-          players.length === 0 ? "court-card__surface--empty" : ""
+          playing.length === 0 ? "court-card__surface--empty" : ""
         }`}
       >
         <img
@@ -535,7 +519,7 @@ const Court = ({
           alt="Badminton court diagram"
           className="court-card__surface-image"
         />
-        {players.length === 0 ? (
+        {playing.length === 0 ? (
           <span className="court-card__surface-message">Court Open</span>
         ) : (
           <>
@@ -561,21 +545,19 @@ const Court = ({
           <div className="court-card__match-teams">
             <MatchTeamDisplay
               entrant={leftEntry}
-              onEdit={onEditPlaying}
-              onDelete={onRemovePlaying}
+              onEdit={onEditPlayer}
               canManage={!isAdmin && canManageEntrant(leftEntry)}
               onDeleteRequest={(id, label) =>
-                setDeleteConfirmation({ id, label, handler: onRemovePlaying })
+                setDeleteConfirmation({ id, label, handler: onRemovePlayer })
               }
             />
             <span className="court-card__match-vs">vs</span>
             <MatchTeamDisplay
               entrant={rightEntry}
-              onEdit={onEditPlaying}
-              onDelete={onRemovePlaying}
+              onEdit={onEditPlayer}
               canManage={!isAdmin && canManageEntrant(rightEntry)}
               onDeleteRequest={(id, label) =>
-                setDeleteConfirmation({ id, label, handler: onRemovePlaying })
+                setDeleteConfirmation({ id, label, handler: onRemovePlayer })
               }
             />
           </div>
@@ -629,7 +611,7 @@ const Court = ({
                   >
                     Currently Playing
                   </li>
-                  {players.length === 0 && (
+                  {playing.length === 0 && (
                     <li
                       key="section-playing-empty"
                       className="court-card__queue-placeholder"
@@ -637,7 +619,7 @@ const Court = ({
                       No players on court
                     </li>
                   )}
-                  {players.map((entrant, index) => (
+                  {playing.map((entrant, index) => (
                     <Draggable
                       key={entrant.id}
                       draggableId={entrant.id}
@@ -649,7 +631,6 @@ const Court = ({
                           entrant,
                           index,
                           "playing",
-                          players.length,
                           {
                             dragHandleProps: dragProvided.dragHandleProps,
                             draggableProps: dragProvided.draggableProps,
@@ -663,10 +644,10 @@ const Court = ({
                   ))}
                   {Array.from(
                     {
-                      length: Math.max(0, PLAYING_SLOT_COUNT - players.length),
+                      length: Math.max(0, PLAYING_SLOT_COUNT - playing.length),
                     },
                     (_, slotIndex) => {
-                      const slotNumber = players.length + slotIndex + 1;
+                      const slotNumber = playing.length + slotIndex + 1;
                       return (
                         <li
                           key={`open-slot-${slotIndex}`}
@@ -697,7 +678,7 @@ const Court = ({
                     </li>
                   )}
                   {waiting.map((entrant, index) => {
-                    const overallIndex = players.length + index;
+                    const overallIndex = PLAYING_SLOT_COUNT + index;
                     return (
                       <Draggable
                         key={entrant.id}
@@ -710,7 +691,6 @@ const Court = ({
                             entrant,
                             overallIndex,
                             "waiting",
-                            players.length,
                             {
                               dragHandleProps: dragProvided.dragHandleProps,
                               draggableProps: dragProvided.draggableProps,
@@ -735,9 +715,8 @@ const Court = ({
             {waiting.map((entrant, index) =>
               renderQueueEntrant(
                 entrant,
-                players.length + index,
+                PLAYING_SLOT_COUNT + index,
                 "waiting",
-                players.length,
               ),
             )}
           </ol>
@@ -794,7 +773,9 @@ const Court = ({
                 type="button"
                 className="modal-button modal-button--delete"
                 onClick={() => {
-                  deleteConfirmation.handler(deleteConfirmation.id);
+                  if (deleteConfirmation.handler) {
+                    deleteConfirmation.handler(deleteConfirmation.id);
+                  }
                   setDeleteConfirmation(null);
                 }}
               >
