@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import { MdEdit, MdDelete, MdExpandLess, MdExpandMore } from "react-icons/md";
 import courtImage from "./court.jpeg";
 
 const EditableEntrant = ({ entrant, onSave, onCancel }) => {
@@ -74,7 +75,13 @@ const EditableEntrant = ({ entrant, onSave, onCancel }) => {
   );
 };
 
-const MatchTeamDisplay = ({ entrant, onEdit, onDelete, canManage }) => {
+const MatchTeamDisplay = ({
+  entrant,
+  onEdit,
+  onDelete,
+  canManage,
+  onDeleteRequest,
+}) => {
   const [isEditing, setIsEditing] = useState(false);
   const members = entrant.label.split("/").map((m) => m.trim());
   const [player1, setPlayer1] = useState(members[0] || "");
@@ -151,6 +158,7 @@ const MatchTeamDisplay = ({ entrant, onEdit, onDelete, canManage }) => {
 
   return (
     <span className="court-card__match-team-container">
+      <span className="court-card__match-team">{entrant.label}</span>
       {canManage && (
         <span className="court-card__match-team-controls">
           <button
@@ -159,19 +167,18 @@ const MatchTeamDisplay = ({ entrant, onEdit, onDelete, canManage }) => {
             className="court-card__match-team-icon court-card__match-team-icon--edit"
             aria-label="Edit team"
           >
-            ✎
+            <MdEdit />
           </button>
           <button
             type="button"
-            onClick={() => onDelete(entrant.id)}
+            onClick={() => onDeleteRequest(entrant.id, entrant.label)}
             className="court-card__match-team-icon court-card__match-team-icon--delete"
             aria-label="Delete team"
           >
-            🗑
+            <MdDelete />
           </button>
         </span>
       )}
-      <span className="court-card__match-team">{entrant.label}</span>
     </span>
   );
 };
@@ -194,9 +201,10 @@ const Court = ({
   const [firstEntrant, setFirstEntrant] = useState("");
   const [secondEntrant, setSecondEntrant] = useState("");
   const [editingId, setEditingId] = useState(null);
-  const [showTimer, setShowTimer] = useState(true);
+  const [showTimer, setShowTimer] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const PLAYING_SLOT_COUNT = 2;
   const baseInputId = `${title.replace(/\s+/g, "-").toLowerCase()}-add-input`;
 
@@ -475,22 +483,29 @@ const Court = ({
             <button
               type="button"
               onClick={() => setEditingId(entrant.id)}
-              className="court-card__queue-button court-card__queue-button--edit"
+              className="court-card__queue-icon-button court-card__queue-icon-button--edit"
+              aria-label="Edit team"
             >
-              Edit
+              <MdEdit />
             </button>
             {removeHandler && (
               <button
                 type="button"
-                onClick={removeEntrant}
-                className="court-card__queue-button court-card__queue-button--remove"
+                onClick={() =>
+                  setDeleteConfirmation({
+                    id: entrant.id,
+                    label: entrant.label,
+                    handler: removeHandler,
+                  })
+                }
+                className="court-card__queue-icon-button court-card__queue-icon-button--delete"
                 aria-label={
                   section === "playing"
                     ? `Remove ${entrant.label} from court`
                     : `Remove ${entrant.label} from queue`
                 }
               >
-                Remove
+                <MdDelete />
               </button>
             )}
           </div>
@@ -548,32 +563,49 @@ const Court = ({
               entrant={leftEntry}
               onEdit={onEditPlaying}
               onDelete={onRemovePlaying}
-              canManage={canManageEntrant(leftEntry)}
+              canManage={!isAdmin && canManageEntrant(leftEntry)}
+              onDeleteRequest={(id, label) =>
+                setDeleteConfirmation({ id, label, handler: onRemovePlaying })
+              }
             />
             <span className="court-card__match-vs">vs</span>
             <MatchTeamDisplay
               entrant={rightEntry}
               onEdit={onEditPlaying}
               onDelete={onRemovePlaying}
-              canManage={canManageEntrant(rightEntry)}
+              canManage={!isAdmin && canManageEntrant(rightEntry)}
+              onDeleteRequest={(id, label) =>
+                setDeleteConfirmation({ id, label, handler: onRemovePlaying })
+              }
             />
           </div>
           {matchStartTime && (
-            <div className="court-card__match-timer">
-              {showTimer && (
-                <span className="court-card__match-time">
-                  {formatTime(elapsedTime)}
-                </span>
+            <>
+              {showTimer ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowTimer(!showTimer)}
+                    className="court-card__match-toggle-icon"
+                    aria-label="Hide timer"
+                  >
+                    <MdExpandLess />
+                  </button>
+                  <span className="court-card__match-time">
+                    {formatTime(elapsedTime)}
+                  </span>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowTimer(!showTimer)}
+                  className="court-card__match-toggle"
+                  aria-label="Show timer"
+                >
+                  Timer
+                </button>
               )}
-              <button
-                type="button"
-                onClick={() => setShowTimer(!showTimer)}
-                className="court-card__match-toggle"
-                aria-label={showTimer ? "Hide timer" : "Show timer"}
-              >
-                {showTimer ? "Hide" : "Timer"}
-              </button>
-            </div>
+            </>
           )}
         </div>
       )}
@@ -713,25 +745,62 @@ const Court = ({
       </div>
 
       {showConfirmation && (
-        <div className="court-card__confirmation">
-          <p className="court-card__confirmation-message">
-            Confim loss, this will move the queue.
-          </p>
-          <div className="court-card__confirmation-actions">
-            <button
-              type="button"
-              className="court-card__confirmation-button court-card__confirmation-button--confirm"
-              onClick={handleConfirmLoss}
-            >
-              Confirm
-            </button>
-            <button
-              type="button"
-              className="court-card__confirmation-button court-card__confirmation-button--cancel"
-              onClick={handleCancelLoss}
-            >
-              Cancel
-            </button>
+        <div className="modal-overlay" onClick={handleCancelLoss}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">Confirm Loss</h3>
+            <p className="modal-message">
+              Remove your team from the court and move the queue forward.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-button modal-button--cancel"
+                onClick={handleCancelLoss}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="modal-button modal-button--confirm"
+                onClick={handleConfirmLoss}
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteConfirmation && (
+        <div
+          className="modal-overlay"
+          onClick={() => setDeleteConfirmation(null)}
+        >
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">Confirm Deletion</h3>
+            <p className="modal-message">
+              Are you sure you want to remove{" "}
+              <strong>{deleteConfirmation.label}</strong>?
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-button modal-button--cancel"
+                onClick={() => setDeleteConfirmation(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="modal-button modal-button--delete"
+                onClick={() => {
+                  deleteConfirmation.handler(deleteConfirmation.id);
+                  setDeleteConfirmation(null);
+                }}
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}
